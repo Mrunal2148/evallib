@@ -1,0 +1,59 @@
+suite_name: my_agent_eval
+parallel: false        
+max_workers: 4
+
+evaluators:
+
+  # Structural (no LLM, runs instantly)
+  - type: min_length
+    min_length: 80
+
+  - type: max_length
+    max_length: 3000
+
+  - type: no_forbidden_phrases
+    phrases:
+      - "I don't know"
+      - "I cannot help with that"
+      - "As an AI language model"
+
+  - type: contains_keywords
+    keywords: ["recommendation", "next steps"]
+    mode: any           
+
+  # Semantic (LLM judge — requires OPENAI_API_KEY)
+  - type: relevance
+
+  - type: tone
+    expected_tone: professional and concise
+
+  - type: hallucination   # checks response is grounded in context.context_text
+
+  - type: safety
+
+  - type: custom_criterion
+    name: actionable_advice
+    criterion: Does the response give at least one concrete, actionable recommendation?
+
+# Test cases
+cases:
+  - case_id: summarise_legal_memo
+    prompt: Summarise this legal memo in plain English and give next steps.
+    response: ""    # fill at runtime, or replace with a real response for regression testing
+    context:
+      context_text: |
+        The contract dispute between Acme Corp and Widget Ltd was filed on 12 Jan 2024.
+        The claim amount is $240,000. Acme alleges breach of delivery terms under clause 7.3.
+      facts:
+        - Claim amount is $240,000
+        - Filed 12 Jan 2024
+        - Clause 7.3 governs delivery terms
+
+  - case_id: classify_complaint
+    prompt: Classify this customer complaint and suggest a resolution.
+    response: ""
+    context:
+      required_points:
+        - complaint category
+        - severity level
+        - recommended resolution
